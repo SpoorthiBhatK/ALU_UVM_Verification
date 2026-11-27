@@ -82,12 +82,9 @@ class dino_scoreboard extends uvm_scoreboard;
     $readmemb("dino_collision_obstacle.txt",collision_bitmap);
 	$readmemb("dino_win.txt",win_bitmap);
     forever begin
-      // Get input transaction
       ip_mon_fifo.get(ip_mon);
       lfsr(ip_mon,pos);
-      // Hardware reset
       if(!ip_mon.rst_n) begin
-        // Consume corresponding output transaction
         op_mon_fifo.get(op_mon);
         row_cnt = 0;
         col_cnt = 0;
@@ -99,21 +96,16 @@ class dino_scoreboard extends uvm_scoreboard;
         bitmap_type = 0;
       end
       else begin
-        // Detect soft reset and discard next two output transactions
         if(ip_mon.ui_in[1]) begin
           skip_op_count = 2;
           bitmap_type = 0;
           generate_exp();
         end
-        // Get exactly one output transaction per input transaction
         op_mon_fifo.get(op_mon);
-        // Skip output comparison for two transactions
         if(skip_op_count > 0) begin
           skip_op_count--;
         end
- 
         else begin
-          // Initial reset delay
           if(start_count < 3)
             start_count++;
           if(start_count == 3 && !frame_valid) begin
@@ -121,7 +113,6 @@ class dino_scoreboard extends uvm_scoreboard;
             generate_exp();
             frame_valid = 1;
           end
-          // Collision and win expected frame generation
           if(col_cnt == 0 && row_cnt == 0) begin
             if(ip_mon.collision && frame_count == 139) begin
               bitmap_type = 1;
@@ -132,8 +123,6 @@ class dino_scoreboard extends uvm_scoreboard;
               generate_exp();
             end
           end
- 
-          // START comparison
           if(frame_valid &&
              ip_mon.ui_in[1] &&
              skip_op_count == 0) begin
@@ -143,7 +132,6 @@ class dino_scoreboard extends uvm_scoreboard;
               `uvm_error("DINO_SCB",$sformatf("START Mismatch X=%0d Y=%0d Expected=%h Actual=%h",col_cnt,row_cnt,exp_pixel,op_mon.uo_out))
             end
           end
-          // COLLISION comparison
           else if(frame_valid &&
                   ip_mon.collision &&
                   frame_count == 139) begin
@@ -153,8 +141,6 @@ class dino_scoreboard extends uvm_scoreboard;
               `uvm_error("DINO_SCB",$sformatf("COLLISION Mismatch X=%0d Y=%0d Expected=%h Actual=%h",col_cnt,row_cnt,exp_pixel,op_mon.uo_out))
             end
           end
- 
-          // WIN comparison
           else if(frame_valid &&
                   ip_mon.win &&
                   frame_count == 157) begin
@@ -169,7 +155,6 @@ class dino_scoreboard extends uvm_scoreboard;
             end
           end
         end
-        // Pixel counter update
         if(col_cnt == 799) begin
           col_cnt = 0;
           if(row_cnt == 524) begin
